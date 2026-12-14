@@ -6,6 +6,7 @@ import SubmitDialog from "../posts/SubmitDialog";
 import { releaseGlyphs } from "./releaseGlyphs";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
 import { MAX_RECIPIENT_GRAPHEMES, normalizeRecipient, truncateGraphemes, validateRecipient } from "../../utils/recipient";
+import { saveAuthorToken } from "../../utils/authorTokens";
 
 function NewPost() {
     const MAX_TEXT_LENGTH = 230;
@@ -82,7 +83,11 @@ function NewPost() {
             throw new Error("Response does not contain a valid message ID");
         }
 
-        return String(data.messageId);
+        const id = String(data.messageId);
+        if (typeof data.authorToken === "string") {
+            saveAuthorToken(id, data.authorToken);
+        }
+        return id;
     };
 
     return (

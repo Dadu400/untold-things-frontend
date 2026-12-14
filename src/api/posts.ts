@@ -1,3 +1,5 @@
+import { getAuthorToken } from "../utils/authorTokens";
+
 export const fetchPosts = async ({ pageParam = 0, queryKey }: { pageParam?: number, queryKey: string[] }) => {
 
   try {
@@ -14,7 +16,10 @@ export const fetchPosts = async ({ pageParam = 0, queryKey }: { pageParam?: numb
 
 export const fetchSinglePost = async (id: string) => {
     try {
-        const response = await fetch(`${process.env.REACT_APP_API_URL}/v1/messages/${id}`);
+        const authorToken = getAuthorToken(id);
+        const response = await fetch(`${process.env.REACT_APP_API_URL}/v1/messages/${id}`, {
+            headers: authorToken ? { "X-Author-Token": authorToken } : undefined,
+        });
         if (!response.ok) {
             throw new Error(`Error fetching post: ${response.statusText}`);
         }

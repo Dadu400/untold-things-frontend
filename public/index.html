@@ -17,6 +17,24 @@
     <meta property="og:image" content="https://i.imghippo.com/files/FTnu8581Boo.jpg" />
     <meta property="og:locale" content="ka_GE" />
   </head>
+  <script>
+    // Private author link: /post/<id>#k=<token>. Runs before analytics loads: keeps the token on
+    // this device and removes it from the address bar, so it never reaches analytics or history.
+    (function () {
+      var path = location.pathname.match(/^\/post\/(\d+)\/?$/);
+      var key = location.hash.match(/^#k=([A-Za-z0-9_-]{43})$/);
+      if (location.hash.indexOf('#k=') !== 0) return;
+      if (path && key) {
+        window.__authorToken = { id: path[1], token: key[1] };
+        try {
+          var all = JSON.parse(localStorage.getItem('authorTokens') || '{}');
+          all[path[1]] = key[1];
+          localStorage.setItem('authorTokens', JSON.stringify(all));
+        } catch (e) {}
+      }
+      history.replaceState(history.state, '', location.pathname + location.search);
+    })();
+  </script>
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-L7RWS3NNBQ"></script>
   <script>
     window.dataLayer = window.dataLayer || [];

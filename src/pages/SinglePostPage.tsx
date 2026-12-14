@@ -10,6 +10,7 @@ import Rejected from "../assets/icons/rejected.svg";
 
 import { useSinglePost } from "../hooks/useSinglePost";
 import NoPostsAvailable from "../components/posts/NoPostsAvailable";
+import PrivateLinkNote from "../components/posts/PrivateLinkNote";
 
 function SinglePostPage() {
     const { id } = useParams<{ id: string }>();
@@ -39,6 +40,10 @@ function SinglePostPage() {
                     icon={warning}
                     altText="Pending"
                 />
+            )}
+
+            {(postData.messageStatus === "PENDING" || postData.messageStatus === "REJECTED") && (
+                <PrivateLinkNote id={String(postData.id)} />
             )}
 
             {postData.messageStatus === "REJECTED" && (
