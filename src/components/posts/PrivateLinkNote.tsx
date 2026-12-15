@@ -25,11 +25,11 @@ function PrivateLinkNote({ id }: { id: string }) {
     return (
         <div className="self-center max-w-[340px] flex flex-col items-center gap-2">
             <p className="text-center text-sm font-dejavu tracking-wide text-muted">
-                ეს წერილი მხოლოდ შენ ჩანს. შეინახე პირადი ბმული, რომ მოგვიანებით ნახო სტატუსი:{" "}
-                <button type="button" onClick={handleCopy} className="text-[#0078FE] underline-offset-4 hover:underline">
-                    {copied ? "დაკოპირდა" : "ბმულის კოპირება"}
-                </button>
+                წერილის სტატუსის სანახავად შეინახე პირადი ბმული.
             </p>
+            <button type="button" onClick={handleCopy} className="text-sm font-dejavu tracking-wide text-[#0078FE] underline-offset-4 hover:underline">
+                {copied ? "დაკოპირდა" : "ბმულის კოპირება"}
+            </button>
             {showLink && (
                 <input
                     readOnly
