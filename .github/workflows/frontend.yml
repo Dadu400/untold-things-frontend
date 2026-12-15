@@ -1,0 +1,76 @@
+name: frontend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit -p .
+      - run: npm test -- --watchAll=false
+        env:
+          CI: "true"
+      - run: npm run build
+        env:
+          # Empty = same origin: nginx on the VPS proxies /v1/ to the backend.
+          REACT_APP_API_URL: ""
+          GENERATE_SOURCEMAP: "false"
+          CI: "false"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build
+          path: build
+          retention-days: 7
+
+  deploy:
+    needs: build
+    # Off until repository variable DEPLOY_ENABLED=true is set.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: build
+      - name: Upload release (the server checks it before switching)
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          tar -C build -cz . | ssh -o BatchMode=yes "deploy@${HOST}" "frontend ${GITHUB_SHA}"
+      - name: Check the live site, roll back if it is not serving this build
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          js=$(grep -oE '/static/js/main\.[0-9a-f]+\.js' build/index.html | head -1)
+          ok=""
+          for _ in 1 2 3 4 5; do
+            page=$(curl -fsS https://racvergitxari.ge/ || true)
+            if grep -qF "$js" <<< "$page" && curl -fsS -o /dev/null "https://racvergitxari.ge$js"; then ok=1; break; fi
+            sleep 3
+          done
+          if [ -z "$ok" ]; then
+            echo "live site is not serving $js; rolling back" >&2
+            ssh -o BatchMode=yes "deploy@${HOST}" rollback
+            exit 1
+          fi
+          echo "live: $js"
