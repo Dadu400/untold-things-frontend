@@ -1,4 +1,5 @@
-import { isNewYearLetter } from "../../utils/newYear";
+import { NewYearEdition } from "../../utils/newYear";
+import { LIGHTS, LIGHTS_BULBS, LIGHTS_WIRE, Shape, TREE, TREE_SHAPES } from "../new-year/artwork";
 
 // Draws the 9:16 share image for a message with Canvas 2D (no DOM screenshot).
 // The message bubble is the hero, sitting directly on the story background:
@@ -79,6 +80,12 @@ const DENSITIES: Density[] = [
     { minFont: 42, marginX: 64, avatarSize: 76, nameSize: 44, nameGap: 14, headerGap: 68, promptSize: 56, promptGap: 30, deliveredGap: 16, bubblePadX: 0.76, bubblePadY: 0.44, lineHeight: 1.4 },
     { minFont: 32, marginX: 52, avatarSize: 60, nameSize: 40, nameGap: 12, headerGap: 42, promptSize: 50, promptGap: 22, deliveredGap: 12, bubblePadX: 0.7, bubblePadY: 0.42, lineHeight: 1.36 },
 ];
+
+// New Year letters: the garland hangs just inside the safe area and the content starts below it.
+const LIGHTS_Y = 250;
+const NEW_YEAR_TOP = 330;
+const NEW_YEAR_BADGE_HEIGHT = 48;
+const NEW_YEAR_BADGE_SIZE = 28;
 
 // letterSpacing is missing from this TS version's DOM types; browsers without it just ignore it.
 function setLetterSpacing(ctx: CanvasRenderingContext2D, value: string) {
@@ -167,8 +174,7 @@ function tryLayout(ctx: CanvasRenderingContext2D, text: string, d: Density, size
 
 // The full message is always kept. Order of compromises: tighter spacing presets with the
 // font stepping down inside each, then collapsing long runs of blank lines, then a smaller font.
-function layoutMessage(ctx: CanvasRenderingContext2D, message: string): Layout {
-    const available = SAFE_BOTTOM - SAFE_TOP;
+function layoutMessage(ctx: CanvasRenderingContext2D, message: string, available: number): Layout {
     const text = message.replace(/\r\n?/g, "\n").trim();
 
     for (const d of DENSITIES) {
@@ -255,12 +261,50 @@ function drawTail(ctx: CanvasRenderingContext2D, bubbleRight: number, bubbleBott
     ctx.drawImage(tail, bubbleRight - 13 * t, bubbleBottom - 20 * t);
 }
 
-export async function renderShareCard({ message, messageTo, dark }: { message: string; messageTo: string; dark: boolean }): Promise<Blob> {
+function drawShapes(ctx: CanvasRenderingContext2D, shapes: Shape[], x: number, y: number, scale: number) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    shapes.forEach(({ d, fill }) => {
+        ctx.fillStyle = fill;
+        ctx.fill(new Path2D(d));
+    });
+    ctx.restore();
+}
+
+function drawLights(ctx: CanvasRenderingContext2D, wire: string) {
+    const scale = SHARE_CARD_WIDTH / LIGHTS.width;
+    ctx.save();
+    ctx.translate(0, LIGHTS_Y);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = wire;
+    ctx.lineWidth = 1;
+    ctx.stroke(new Path2D(LIGHTS_WIRE));
+    ctx.restore();
+    drawShapes(ctx, LIGHTS_BULBS, 0, LIGHTS_Y, scale);
+}
+
+// Same arrangement as the card header: two trees left of the avatar, one on the right.
+function drawTrees(ctx: CanvasRenderingContext2D, avatarLeft: number, avatarTop: number, avatarSize: number) {
+    const u = avatarSize / 48; // the avatar is 48px on the card
+    const ground = avatarTop + avatarSize - 2 * u;
+    const tree = (x: number, height: number) => {
+        const scale = (height * u) / TREE.height;
+        drawShapes(ctx, TREE_SHAPES, avatarLeft + x * u, ground - height * u, scale);
+    };
+    tree(-44, 24);
+    tree(-28, 32);
+    tree(50, 24);
+}
+
+export async function renderShareCard({ message, messageTo, newYear, dark }: { message: string; messageTo: string; newYear: NewYearEdition | null; dark: boolean }): Promise<Blob> {
     await loadFonts(message, messageTo);
 
     const p = dark ? DARK : LIGHT;
-    const isNewYear = isNewYearLetter({ message, messageTo });
-    const bubbleColor = isNewYear ? BUBBLE_GREEN : BUBBLE_BLUE;
+    const safeTop = newYear ? NEW_YEAR_TOP : SAFE_TOP;
+    const badgeH = newYear ? NEW_YEAR_BADGE_HEIGHT : 0;
+    const bubbleColor = newYear ? BUBBLE_GREEN : BUBBLE_BLUE;
     const canvas = document.createElement("canvas");
     canvas.width = SHARE_CARD_WIDTH;
     canvas.height = SHARE_CARD_HEIGHT;
@@ -281,7 +325,7 @@ export async function renderShareCard({ message, messageTo, dark }: { message: s
     glow(120, 1780, 1000, p.periwinkleGlow);
 
     // Measure
-    const { d, lines, fontSize } = layoutMessage(ctx, message);
+    const { d, lines, fontSize } = layoutMessage(ctx, message, SAFE_BOTTOM - safeTop - badgeH);
     const lineH = fontSize * d.lineHeight;
     const padX = fontSize * d.bubblePadX;
     const padY = fontSize * d.bubblePadY;
@@ -289,11 +333,11 @@ export async function renderShareCard({ message, messageTo, dark }: { message: s
     const textW = Math.max(...lines.map((l) => ctx.measureText(l).width), fontSize);
     const bubbleW = Math.min(textW + padX * 2, bubbleMaxWidth(d, fontSize));
     const bubbleH = lines.length * lineH + padY * 2;
-    const blockH = contentHeight(d, lines.length, fontSize);
-    const available = SAFE_BOTTOM - SAFE_TOP;
+    const blockH = contentHeight(d, lines.length, fontSize) + badgeH;
+    const available = SAFE_BOTTOM - safeTop;
     const fitsSafeArea = blockH <= available;
     // sit slightly above the optical centre
-    const top = fitsSafeArea ? SAFE_TOP + (available - blockH) * 0.44 : Math.max(60, (SHARE_CARD_HEIGHT - blockH) / 2 - 60);
+    const top = fitsSafeArea ? safeTop + (available - blockH) * 0.44 : Math.max(60, (SHARE_CARD_HEIGHT - blockH) / 2 - 60);
     const centerX = SHARE_CARD_WIDTH / 2;
     const left = d.marginX;
     const bubbleRight = SHARE_CARD_WIDTH - d.marginX - 7 * tailScale(fontSize);
@@ -314,8 +358,19 @@ export async function renderShareCard({ message, messageTo, dark }: { message: s
     ctx.textAlign = "center";
     ctx.fillText(truncateToWidth(ctx, messageTo, SHARE_CARD_WIDTH * 0.7), centerX, top + d.avatarSize + d.nameGap + d.nameSize * 0.62);
 
+    if (newYear) {
+        // only an extreme letter that outgrows the safe area leaves no room for the garland
+        if (fitsSafeArea) drawLights(ctx, p.ink);
+        drawTrees(ctx, centerX - d.avatarSize / 2, top, d.avatarSize);
+        ctx.fillStyle = dark ? "#6fcf8f" : "#1a7d37";
+        ctx.font = `600 ${NEW_YEAR_BADGE_SIZE}px ${SYSTEM_SANS}`;
+        setLetterSpacing(ctx, `${NEW_YEAR_BADGE_SIZE * 0.18}px`);
+        ctx.fillText(`NEW YEAR EDITION ${newYear.year}`, centerX, top + headerHeight(d) + NEW_YEAR_BADGE_HEIGHT * 0.6);
+        setLetterSpacing(ctx, "0px");
+    }
+
     // Prompt as secondary context, with the site's red typing cursor
-    const promptTop = top + headerHeight(d) + d.headerGap;
+    const promptTop = top + headerHeight(d) + badgeH + d.headerGap;
     const promptY = promptTop + d.promptSize * 0.6;
     // Same face as TypedText (font-dejavu tracking-wider); shrinks only if it would overflow the line
     ctx.font = `${d.promptSize}px ${PROMPT_FONT}`;
@@ -341,7 +396,7 @@ export async function renderShareCard({ message, messageTo, dark }: { message: s
     const bubbleRadius = Math.min(fontSize * BUBBLE_RADIUS, bubbleH / 2);
     const tail = bubbleRadius / 20;
     ctx.save();
-    ctx.shadowColor = isNewYear && !dark ? BUBBLE_GREEN_SHADOW : p.bubbleShadow;
+    ctx.shadowColor = newYear && !dark ? BUBBLE_GREEN_SHADOW : p.bubbleShadow;
     ctx.shadowBlur = 70;
     ctx.shadowOffsetY = 24;
     ctx.fillStyle = bubbleColor;
@@ -349,7 +404,7 @@ export async function renderShareCard({ message, messageTo, dark }: { message: s
     ctx.fill();
     ctx.restore();
     drawTail(ctx, bubbleRight, bubbleBottom, tail, bubbleColor);
-    if (isNewYear) drawSpark(ctx, bubbleX + 2 * tail, bubbleY + 2 * tail, 18 * tail, p.background);
+    if (newYear) drawSpark(ctx, bubbleX + 2 * tail, bubbleY + 2 * tail, 18 * tail, p.background);
 
     ctx.fillStyle = "#ffffff";
     ctx.font = `400 ${fontSize}px ${READING_FONT}`;
@@ -360,7 +415,7 @@ export async function renderShareCard({ message, messageTo, dark }: { message: s
     ctx.fillStyle = p.muted;
     ctx.font = `500 ${DELIVERED_SIZE}px ${SYSTEM_SANS}`;
     ctx.textAlign = "right";
-    ctx.fillText("Delivered", bubbleRight - 6, bubbleBottom + d.deliveredGap + DELIVERED_SIZE * 0.6);
+    ctx.fillText(newYear?.sentBeforeMidnight ? "Sent before midnight" : "Delivered", bubbleRight - 6, bubbleBottom + d.deliveredGap + DELIVERED_SIZE * 0.6);
 
     // Attribution: small red heart + domain, sized to survive story compression
     const attributionY = fitsSafeArea ? ATTRIBUTION_Y : Math.min(SHARE_CARD_HEIGHT - 40, top + blockH + 50);

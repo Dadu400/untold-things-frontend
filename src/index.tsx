@@ -14,7 +14,6 @@ import Submit from "./pages/Submit";
 import Terms from "./pages/Terms";
 import SinglePostPage from "./pages/SinglePostPage";
 
-import HeartParticlesBackground from "./components/particles/HeartParticlesBackground";
 import ParticlesBackground from "./components/particles/ParticlesBackground";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -41,7 +40,7 @@ export default function App() {
                     <Route path="aboutus" element={<AboutUs />} />
                     <Route path="terms" element={<Terms />} />
                 </Route>
-                <Route path="/post/:id" element={<Layout particlesComponent={<HeartParticlesBackground />} />}>
+                <Route path="/post/:id" element={<Layout />}>
                     <Route index element={<SinglePostPage />} />
                 </Route>
                 <Route path="/submit" element={<Layout particlesComponent={<ParticlesBackground />} />} >

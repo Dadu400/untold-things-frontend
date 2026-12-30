@@ -25,3 +25,33 @@ export function isNewYearLetter({ message, messageTo = "" }: { message: string; 
         return NEW_YEAR_PATTERNS.some((pattern) => pattern.test(text));
     });
 }
+
+export type NewYearEdition = {
+    year: number;
+    // written in the last hours of the old year (31 December, Tbilisi)
+    sentBeforeMidnight: boolean;
+};
+
+type Letter = {
+    message: string;
+    messageTo: string;
+    timestamp: number;
+    // moderator's choice stored with the letter; null/undefined leaves it to the text
+    newYearEdition?: boolean | null;
+};
+
+const TBILISI_DATE = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "numeric", day: "numeric", timeZone: "Asia/Tbilisi" });
+
+// Everything the card and the share image need, or null for an ordinary letter.
+export function getNewYearEdition({ message, messageTo, timestamp, newYearEdition }: Letter): NewYearEdition | null {
+    if (!(newYearEdition ?? isNewYearLetter({ message, messageTo }))) return null;
+
+    const parts = TBILISI_DATE.formatToParts(timestamp);
+    const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+    const month = part("month");
+    return {
+        // January still belongs to the season that began in December
+        year: month === 1 ? part("year") - 1 : part("year"),
+        sentBeforeMidnight: month === 12 && part("day") === 31,
+    };
+}

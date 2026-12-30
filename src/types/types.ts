@@ -9,6 +9,8 @@ export type SinglePostProps = {
     shares: number;
     liked: boolean;
     messageStatus: string;
+    // moderator's New Year choice; null/undefined means automatic
+    newYearEdition?: boolean | null;
     className?: string;
     disabled?: boolean;
     // defaults to off while a post awaits moderation; also off for the unsent confirmation preview

@@ -8,6 +8,9 @@ import Loader from "../components/loader/Loader";
 import warning from "../assets/icons/warning.svg";
 import Rejected from "../assets/icons/rejected.svg";
 
+import HeartParticlesBackground from "../components/particles/HeartParticlesBackground";
+import SnowParticlesBackground from "../components/particles/SnowParticlesBackground";
+import { getNewYearEdition } from "../utils/newYear";
 import { useSinglePost } from "../hooks/useSinglePost";
 import NoPostsAvailable from "../components/posts/NoPostsAvailable";
 import PrivateLinkNote from "../components/posts/PrivateLinkNote";
@@ -31,6 +34,11 @@ function SinglePostPage() {
                 <meta property="og:type" content="article" />
                 <meta property="og:url" content={`https://racvergitxari.ge/post/${postData.id}`} />
             </Helmet>
+
+            {/* here rather than in the Layout: which one to show depends on the letter */}
+            <div className="absolute inset-0 -z-10">
+                {getNewYearEdition(postData) ? <SnowParticlesBackground /> : <HeartParticlesBackground />}
+            </div>
 
             {postData.messageStatus === "PENDING" && (
                 <WarningBadge
@@ -63,6 +71,7 @@ function SinglePostPage() {
                 messageTo={postData.messageTo}
                 message={postData.message}
                 messageStatus={postData.messageStatus}
+                newYearEdition={postData.newYearEdition}
                 timestamp={postData.timestamp}
                 likes={postData.likes}
                 shares={postData.shares}
