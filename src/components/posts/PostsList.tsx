@@ -91,6 +91,7 @@ function PostsList({ posts, fetchNextPage, hasNextPage, loading, isInitialLoadin
                         likes={post.likes}
                         shares={post.shares}
                         messageStatus={post.messageStatus}
+                        newYearEdition={post.newYearEdition}
                         liked={false}
                         disabled={false}
                     />

@@ -6,6 +6,7 @@ import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 
 import Dialog from "../posts/Dialog";
 import { renderShareCard } from "./renderShareCard";
+import { NewYearEdition } from "../../utils/newYear";
 
 const FILE_NAME = "racvergitxari.png";
 const SHARE_TEXT = "#რაცვერგითხარი @racvergitxari.ge";
@@ -15,6 +16,7 @@ type ShareCardDialogProps = {
     onClose: () => void;
     message: string;
     messageTo: string;
+    newYear: NewYearEdition | null;
 };
 
 function canShareFile(file: File) {
@@ -27,7 +29,7 @@ function canShareFile(file: File) {
     }
 }
 
-function ShareCardDialog({ open, onClose, message, messageTo }: ShareCardDialogProps) {
+function ShareCardDialog({ open, onClose, message, messageTo, newYear }: ShareCardDialogProps) {
     const [blob, setBlob] = useState<Blob | null>(null);
     const [failed, setFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -37,14 +39,14 @@ function ShareCardDialog({ open, onClose, message, messageTo }: ShareCardDialogP
         let cancelled = false;
         setBlob(null);
         setFailed(false);
-        renderShareCard({ message, messageTo, dark: document.documentElement.classList.contains("dark") })
+        renderShareCard({ message, messageTo, newYear, dark: document.documentElement.classList.contains("dark") })
             .then((result) => { if (!cancelled) setBlob(result); })
             .catch((error) => {
                 console.error("Error generating share image:", error);
                 if (!cancelled) setFailed(true);
             });
         return () => { cancelled = true; };
-    }, [open, message, messageTo, attempt]);
+    }, [open, message, messageTo, newYear, attempt]);
 
     const url = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob]);
     useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);

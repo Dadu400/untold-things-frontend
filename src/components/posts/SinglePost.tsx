@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 
 import ShareIcon from "@mui/icons-material/Share";
 
@@ -8,10 +8,17 @@ import UserIcon from "../../assets/icons/user.svg";
 import { SinglePostProps } from "../../types/types";
 import { useNavigate } from "react-router-dom";
 import AnimatedHeartButton from "./AnimatedHeartButton";
+import NewYearSpark from "./NewYearSpark";
+import { NewYearLights, NewYearTree } from "../new-year/NewYearDecor";
+import { getNewYearEdition } from "../../utils/newYear";
 
 
-function SinglePost({ id, messageTo, message, timestamp, likes, messageStatus, liked: initialLiked, className, disabled, showDelivered = messageStatus !== "PENDING" }: SinglePostProps) {
+function SinglePost({ id, messageTo, message, timestamp, likes, messageStatus, newYearEdition, liked: initialLiked, className, disabled, showDelivered = messageStatus !== "PENDING" }: SinglePostProps) {
     const navigate = useNavigate();
+    const newYear = useMemo(
+        () => getNewYearEdition({ message, messageTo, timestamp, newYearEdition }),
+        [message, messageTo, timestamp, newYearEdition]
+    );
 
     const formatTime = (timestamp: number) => {
         const date = new Date(timestamp);
@@ -118,10 +125,26 @@ function SinglePost({ id, messageTo, message, timestamp, likes, messageStatus, l
 
     return (
         <article className={`group relative mx-auto w-full max-w-[340px] flex flex-col rounded-[28px] bg-surface border border-line/70 shadow-card overflow-hidden transition-[transform,box-shadow] duration-300 ease-out [@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:shadow-card-hover ${className ?? ""}`}>
-            <header className="relative bg-surface-muted border-b border-line px-4 py-3.5 flex flex-col items-center">
-                <img src={UserIcon} alt="" className="w-12 h-12 rounded-full" />
+            <header className={`relative bg-surface-muted border-b border-line px-4 flex flex-col items-center ${newYear ? "pt-6 pb-3" : "py-3.5"}`}>
+                {newYear && <NewYearLights />}
+                <div className="relative">
+                    {newYear && (
+                        <div className="absolute right-full bottom-0.5 mr-1 flex items-end">
+                            <NewYearTree className="w-[18px] h-6 -mr-0.5" />
+                            <NewYearTree className="w-6 h-8" />
+                        </div>
+                    )}
+                    <img src={UserIcon} alt="" className="w-12 h-12 rounded-full" />
+                    {newYear && <NewYearTree className="absolute left-full bottom-0.5 ml-0.5 w-[18px] h-6 max-[359px]:hidden" />}
+                </div>
                 <span className="mt-1 max-w-[55%] line-clamp-2 break-words text-center font-read text-[15px] font-medium leading-snug text-ink">{messageTo}</span>
-                <div className="absolute inset-y-0 right-2 flex items-center">
+                {newYear && (
+                    <span className="mt-1 text-[9px] font-semibold leading-3 tracking-[0.18em] whitespace-nowrap text-[#1a7d37] dark:text-[#6fcf8f]">
+                        NEW YEAR EDITION {newYear.year}
+                    </span>
+                )}
+                {/* the taller New Year header keeps the buttons level with the avatar, clear of the name */}
+                <div className={`absolute right-2 flex ${newYear ? "top-4 items-start" : "inset-y-0 items-center"}`}>
                     <div className="grid grid-cols-2">
                         <div className="flex flex-col items-center">
                             <AnimatedHeartButton
@@ -159,13 +182,14 @@ function SinglePost({ id, messageTo, message, timestamp, likes, messageStatus, l
                     <span className="text-[11px] font-medium tracking-wide text-muted">Message</span>
                     <span className="text-[11px] tabular-nums text-muted">{formatDisplayTime(timestamp)}</span>
                 </div>
-                <div className="flex flex-col self-end max-w-[88%] mt-4 mr-1 gap-1">
-                    <p className="imessage-bubble word-break whitespace-pre-line font-read text-[16px] leading-[1.55] text-white">
+                <div className="relative flex flex-col self-end max-w-[88%] mt-4 mr-1 gap-1">
+                    {newYear && <NewYearSpark />}
+                    <p className={`imessage-bubble ${newYear ? "is-new-year" : ""} word-break whitespace-pre-line font-read text-[16px] leading-[1.55] text-white`}>
                         {message}
                     </p>
                     {showDelivered && (
                         <p className="self-end mr-0.5 text-[11px] font-semibold text-muted">
-                            Delivered
+                            {newYear?.sentBeforeMidnight ? "Sent before midnight" : "Delivered"}
                         </p>
                     )}
                 </div>
@@ -175,6 +199,7 @@ function SinglePost({ id, messageTo, message, timestamp, likes, messageStatus, l
                 onClose={() => setIsShareOpen(false)}
                 message={message}
                 messageTo={messageTo}
+                newYear={newYear}
             />
         </article>
     );
