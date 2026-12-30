@@ -7,6 +7,7 @@ import { releaseGlyphs } from "./releaseGlyphs";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
 import { MAX_RECIPIENT_GRAPHEMES, normalizeRecipient, truncateGraphemes, validateRecipient } from "../../utils/recipient";
 import { saveAuthorToken } from "../../utils/authorTokens";
+import { isNewYearLetter } from "../../utils/newYear";
 
 function NewPost() {
     const MAX_TEXT_LENGTH = 230;
@@ -58,6 +59,8 @@ function NewPost() {
         });
     };
 
+    // the send arrow turns green, like the bubble the letter is about to become
+    const isNewYear = isNewYearLetter({ message: text, messageTo: recipient });
     const isButtonDisabled = !text.trim() || recipientProblem !== null;
 
     // Resolves with the new message id; throws on any failure so the dialog can react.
@@ -126,7 +129,7 @@ function NewPost() {
                         ref={sendButtonRef}
                         type="submit"
                         aria-label="Send"
-                        className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-white transition-[background-color,transform] duration-200 ${isButtonDisabled ? "bg-gray-300 dark:bg-gray-600" : "bg-[#007aff] hover:brightness-110 active:scale-90"}`}
+                        className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-white transition-[background-color,transform] duration-200 ${isButtonDisabled ? "bg-gray-300 dark:bg-gray-600" : `${isNewYear ? "bg-[#24a148]" : "bg-[#007aff]"} hover:brightness-110 active:scale-90`}`}
                         disabled={isButtonDisabled}
                     >
                         <ArrowUpwardIcon style={{ fontSize: "18px" }} />

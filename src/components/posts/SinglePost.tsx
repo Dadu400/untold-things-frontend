@@ -8,10 +8,13 @@ import UserIcon from "../../assets/icons/user.svg";
 import { SinglePostProps } from "../../types/types";
 import { useNavigate } from "react-router-dom";
 import AnimatedHeartButton from "./AnimatedHeartButton";
+import NewYearSpark from "./NewYearSpark";
+import { isNewYearLetter } from "../../utils/newYear";
 
 
 function SinglePost({ id, messageTo, message, timestamp, likes, messageStatus, liked: initialLiked, className, disabled, showDelivered = messageStatus !== "PENDING" }: SinglePostProps) {
     const navigate = useNavigate();
+    const isNewYear = isNewYearLetter({ message, messageTo });
 
     const formatTime = (timestamp: number) => {
         const date = new Date(timestamp);
@@ -159,8 +162,9 @@ function SinglePost({ id, messageTo, message, timestamp, likes, messageStatus, l
                     <span className="text-[11px] font-medium tracking-wide text-muted">Message</span>
                     <span className="text-[11px] tabular-nums text-muted">{formatDisplayTime(timestamp)}</span>
                 </div>
-                <div className="flex flex-col self-end max-w-[88%] mt-4 mr-1 gap-1">
-                    <p className="imessage-bubble word-break whitespace-pre-line font-read text-[16px] leading-[1.55] text-white">
+                <div className="relative flex flex-col self-end max-w-[88%] mt-4 mr-1 gap-1">
+                    {isNewYear && <NewYearSpark />}
+                    <p className={`imessage-bubble ${isNewYear ? "is-new-year" : ""} word-break whitespace-pre-line font-read text-[16px] leading-[1.55] text-white`}>
                         {message}
                     </p>
                     {showDelivered && (

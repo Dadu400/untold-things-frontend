@@ -261,9 +261,10 @@ input:focus::-webkit-input-placeholder {
 
 /* iMessage-style bubble with tail; the notch colour follows the card surface */
 .imessage-bubble {
+    --bubble: #248bf5;
     position: relative;
     z-index: 0;
-    background: #248bf5;
+    background: var(--bubble);
     border-radius: 20px;
     padding: 8px 14px;
 }
@@ -280,7 +281,7 @@ input:focus::-webkit-input-placeholder {
 .imessage-bubble::before {
     right: -7px;
     width: 20px;
-    background: #248bf5;
+    background: var(--bubble);
     border-bottom-left-radius: 16px 14px;
 }
 
@@ -289,4 +290,89 @@ input:focus::-webkit-input-placeholder {
     width: 10px;
     background: hsl(var(--surface));
     border-bottom-left-radius: 10px;
+}
+
+/* New Year letters: the green iPhone bubble, a shade deeper than Apple's so white text stays readable */
+.imessage-bubble.is-new-year {
+    --bubble: #24a148;
+}
+
+.new-year-spark {
+    position: absolute;
+    z-index: 1;
+    top: -7px;
+    left: -7px;
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+}
+
+.new-year-spark svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: #f5b82e;
+    /* a thin cut-out ring separates the star from the bubble */
+    stroke: hsl(var(--surface));
+    stroke-width: 3;
+    paint-order: stroke;
+    overflow: visible;
+    transform: scale(0);
+}
+
+.new-year-spark i {
+    position: absolute;
+    inset: 0;
+}
+
+.new-year-spark i::before {
+    content: "";
+    position: absolute;
+    left: calc(50% - 1px);
+    top: calc(50% - 3px);
+    width: 2px;
+    height: 6px;
+    border-radius: 2px;
+    background: #f5b82e;
+    opacity: 0;
+}
+
+.new-year-spark i:nth-of-type(even)::before {
+    background: #D93835;
+}
+
+/* the ray that would cross the first letter */
+.new-year-spark i:nth-of-type(4) {
+    display: none;
+}
+
+.new-year-spark.is-lit svg {
+    animation: new-year-star 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.35s both;
+}
+
+.new-year-spark.is-lit i::before {
+    animation: new-year-ray 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s;
+}
+
+@keyframes new-year-star {
+    from {
+        transform: scale(0) rotate(-90deg);
+    }
+    to {
+        transform: scale(1) rotate(0);
+    }
+}
+
+@keyframes new-year-ray {
+    0% {
+        opacity: 1;
+        transform: translateY(-6px) scaleY(0.4);
+    }
+    60% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-24px) scaleY(1);
+    }
 }

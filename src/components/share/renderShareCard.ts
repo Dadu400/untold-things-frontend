@@ -1,3 +1,5 @@
+import { isNewYearLetter } from "../../utils/newYear";
+
 // Draws the 9:16 share image for a message with Canvas 2D (no DOM screenshot).
 // The message bubble is the hero, sitting directly on the story background:
 // light avatar + name, the typed prompt as context, the blue bubble with tail, "Delivered".
@@ -35,6 +37,10 @@ const DARK: Palette = {
 
 const BRAND_RED = "#D93835";
 const BUBBLE_BLUE = "#248bf5";
+// New Year letters; same values as .is-new-year and .new-year-spark in index.css
+const BUBBLE_GREEN = "#24a148";
+const BUBBLE_GREEN_SHADOW = "rgba(36, 161, 72, 0.28)";
+const SPARK_GOLD = "#f5b82e";
 const SYSTEM_SANS = `-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif`;
 const READING_FONT = `Font63, ${SYSTEM_SANS}`;
 const PROMPT_FONT = `DejaVuSans, ${SYSTEM_SANS}`;
@@ -209,9 +215,30 @@ function drawHeart(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: 
     ctx.fill();
 }
 
+// The star from NewYearSpark, with the same background-coloured ring around it.
+function drawSpark(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, ring: string) {
+    const r = size / 2;
+    const c = r / 12;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.bezierCurveTo(c, -4.5 * c, 4.5 * c, -c, r, 0);
+    ctx.bezierCurveTo(4.5 * c, c, c, 4.5 * c, 0, r);
+    ctx.bezierCurveTo(-c, 4.5 * c, -4.5 * c, c, -r, 0);
+    ctx.bezierCurveTo(-4.5 * c, -c, -c, -4.5 * c, 0, -r);
+    ctx.closePath();
+    ctx.lineWidth = 3 * c;
+    ctx.strokeStyle = ring;
+    ctx.stroke();
+    ctx.fillStyle = SPARK_GOLD;
+    ctx.fill();
+    ctx.restore();
+}
+
 // Same geometry as .imessage-bubble::before minus ::after, cut out on its own canvas so the
 // tail sits cleanly on the gradient background (no background-coloured notch).
-function drawTail(ctx: CanvasRenderingContext2D, bubbleRight: number, bubbleBottom: number, t: number) {
+function drawTail(ctx: CanvasRenderingContext2D, bubbleRight: number, bubbleBottom: number, t: number, color: string) {
     const w = Math.ceil(23 * t);
     const h = Math.ceil(20 * t);
     const tail = document.createElement("canvas");
@@ -219,7 +246,7 @@ function drawTail(ctx: CanvasRenderingContext2D, bubbleRight: number, bubbleBott
     tail.height = h;
     const tctx = tail.getContext("2d");
     if (!tctx) return;
-    tctx.fillStyle = BUBBLE_BLUE;
+    tctx.fillStyle = color;
     roundedRect(tctx, 0, 0, 20 * t, 20 * t, [0, 0, 0, { x: 16 * t, y: 14 * t }]);
     tctx.fill();
     tctx.globalCompositeOperation = "destination-out";
@@ -232,6 +259,8 @@ export async function renderShareCard({ message, messageTo, dark }: { message: s
     await loadFonts(message, messageTo);
 
     const p = dark ? DARK : LIGHT;
+    const isNewYear = isNewYearLetter({ message, messageTo });
+    const bubbleColor = isNewYear ? BUBBLE_GREEN : BUBBLE_BLUE;
     const canvas = document.createElement("canvas");
     canvas.width = SHARE_CARD_WIDTH;
     canvas.height = SHARE_CARD_HEIGHT;
@@ -312,14 +341,15 @@ export async function renderShareCard({ message, messageTo, dark }: { message: s
     const bubbleRadius = Math.min(fontSize * BUBBLE_RADIUS, bubbleH / 2);
     const tail = bubbleRadius / 20;
     ctx.save();
-    ctx.shadowColor = p.bubbleShadow;
+    ctx.shadowColor = isNewYear && !dark ? BUBBLE_GREEN_SHADOW : p.bubbleShadow;
     ctx.shadowBlur = 70;
     ctx.shadowOffsetY = 24;
-    ctx.fillStyle = BUBBLE_BLUE;
+    ctx.fillStyle = bubbleColor;
     roundedRect(ctx, bubbleX, bubbleY, bubbleW, bubbleH, [bubbleRadius, bubbleRadius, bubbleRadius, bubbleRadius]);
     ctx.fill();
     ctx.restore();
-    drawTail(ctx, bubbleRight, bubbleBottom, tail);
+    drawTail(ctx, bubbleRight, bubbleBottom, tail, bubbleColor);
+    if (isNewYear) drawSpark(ctx, bubbleX + 2 * tail, bubbleY + 2 * tail, 18 * tail, p.background);
 
     ctx.fillStyle = "#ffffff";
     ctx.font = `400 ${fontSize}px ${READING_FONT}`;
